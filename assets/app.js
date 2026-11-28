@@ -58,19 +58,16 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => { const s = CFG.redondeo || 500; return Math.ceil(p.clp * CFG.cambio / s) * s + memRec(p); };
-const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : MEM().recargo; };   // precio socio: costo + ganancia fija, sin redondeo
+const memPrice = p => fin(costo(p.clp) + memRec(p));
+const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : MEM().recargo; };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
   if (p.fixed) return p.fixed;
-  const step = CFG.redondeo || 500;
-  const base = Math.ceil(clp * RATE / step) * step;
   const K = p.pack && CFG.recargos.unidad[p.cat + 'P'] != null ? p.cat + 'P' : p.cat;   // packs de ropa interior llevan otro recargo
-  if (may && hasMay(p)) return base + (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]);          // mayorista: base + recargo, sin redondear
-  const r = CFG.redondeo_unidad || 1, v = base + CFG.recargos.unidad[K], rem = v % r;
-  const RA = CFG.redondeo_abajo_hasta || {}, tol = RA[p.cat] ?? RA['*'] ?? 0;                 // si se pasa poquito (ej. gorras hasta $1.500) redondea para abajo
-  if (rem && rem <= tol) return v - rem;
-  return Math.ceil(v / r) * r;                                               // si no, redondea hacia arriba a $5.000
+  const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
+  return fin(costo(clp) + g);
 }
+const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
+const fin = v => { const r = CFG.redondeo_final || 1000; return Math.floor(v / r) * r; };   // redondea para abajo: se resignan solo los "pico"
 const MIN = () => CFG.mayorista_desde || 5;
 const arSave = p => p.ar ? p.ar - price(p, p.clp) : 0;
 const arShow = p => arSave(p) >= (CFG.ar_min_dif || 40000);

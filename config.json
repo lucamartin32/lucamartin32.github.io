@@ -1,7 +1,7 @@
 {
  "marca": "Luca Importados",
  "whatsapp": "5491135648471",
- "cambio": 1.75,
+ "cambio": 1.7,
  "redondeo": 500,
  "recargos": {
   "unidad": {
@@ -73,5 +73,7 @@
     "recargo": 15000
    }
   ]
- }
+ },
+ "financiera": 0.035,
+ "redondeo_final": 1000
 }
