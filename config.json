@@ -75,5 +75,6 @@
   ]
  },
  "financiera": 0.035,
- "redondeo_final": 1000
+ "redondeo_final": 1000,
+ "redondeo_5000": true
 }

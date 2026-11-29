@@ -67,7 +67,8 @@ function price(p, clp, may){
   return fin(costo(clp) + g);
 }
 const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
-const fin = v => { const r = CFG.redondeo_final || 1000; return Math.floor(v / r) * r; };   // redondea para abajo: se resignan solo los "pico"
+const fin = v => { const r = CFG.redondeo_final || 1000; v = Math.floor(v / r) * r;     // primero tira los "pico" (menos de $1.000)
+  if (!CFG.redondeo_5000) return v; const m = v % 5000; return m <= 2000 ? v - m : v - m + 5000; };   // y lleva a $5.000: 72.000→70.000, 73.000→75.000
 const MIN = () => CFG.mayorista_desde || 5;
 const arSave = p => p.ar ? p.ar - price(p, p.clp) : 0;
 const arShow = p => arSave(p) >= (CFG.ar_min_dif || 40000);
