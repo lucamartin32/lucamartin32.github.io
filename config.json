@@ -58,7 +58,7 @@
  },
  "membresia": {
   "nombre": "Club de Socios",
-  "recargo": 11000,
+  "recargo": 10000,
   "categorias": [
    "BZ",
    "PA",
@@ -68,13 +68,7 @@
    "RE",
    "GO"
   ],
-  "especiales": [
-   {
-    "nombre": "Nike Tech",
-    "regex": "nike tech",
-    "recargo": 15000
-   }
-  ]
+  "especiales": []
  },
  "financiera": 0.035,
  "redondeo_final": 1000,
