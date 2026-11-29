@@ -58,7 +58,7 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => Math.round((costo(p.clp) + memRec(p)) / 1000) * 1000;   // socio: ganancia exacta (±$500), sin llevar a $5.000
+const memPrice = p => Math.ceil((costo(p.clp) + memRec(p)) / 500) * 500;   // socio: nunca menos de la ganancia; queda entre $10.000 y $10.499
 const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : MEM().recargo; };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
   if (p.fixed) return p.fixed;
