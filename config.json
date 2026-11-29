@@ -73,11 +73,5 @@
  "financiera": 0.035,
  "redondeo_final": 1000,
  "redondeo_5000": true,
- "tramos": {
-  "ZA": {
-   "costo_hasta": 200000,
-   "ganancia_barata": 60000,
-   "ganancia_cara": 50000
-  }
- }
+ "tramos": {}
 }
