@@ -12,18 +12,18 @@
    "CA": 25000,
    "RE": 20000,
    "GO": 20000,
-   "ZA": 50000,
+   "ZA": 60000,
    "MO": 30000,
    "NE": 25000,
    "BI": 20000,
    "CR": 30000,
-   "RI": 10000,
+   "RI": 15000,
    "RIP": 20000,
-   "PJ": 10000,
+   "PJ": 15000,
    "PJP": 20000,
    "BE": 10000,
    "BEP": 20000,
-   "CM": 30000
+   "CM": 20000
   },
   "mayorista": {
    "BZ": 15000,
@@ -72,5 +72,12 @@
  },
  "financiera": 0.035,
  "redondeo_final": 1000,
- "redondeo_5000": true
+ "redondeo_5000": true,
+ "tramos": {
+  "ZA": {
+   "costo_hasta": 200000,
+   "ganancia_barata": 60000,
+   "ganancia_cara": 50000
+  }
+ }
 }

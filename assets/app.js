@@ -64,7 +64,9 @@ function price(p, clp, may){
   if (p.fixed) return p.fixed;
   const K = p.pack && CFG.recargos.unidad[p.cat + 'P'] != null ? p.cat + 'P' : p.cat;   // packs de ropa interior llevan otro recargo
   const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
-  return fin(costo(clp) + g);
+  const t = !may && (CFG.tramos || {})[K];   // zapatillas: más ganancia en las baratas, menos en las caras
+  const gg = t ? (costo(clp) <= t.costo_hasta ? t.ganancia_barata : t.ganancia_cara) : g;
+  return fin(costo(clp) + gg);
 }
 const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
 const fin = v => { const r = CFG.redondeo_final || 1000; v = Math.floor(v / r) * r;     // primero tira los "pico" (menos de $1.000)
