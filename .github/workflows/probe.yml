@@ -4,20 +4,31 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - uses: actions/checkout@v4
+      - run: pip install -q requests==2.32.3 cryptography==44.0.0
+      - env:
+          KEY: ${{ secrets.KEY }}
+        run: |
           python3 - <<'P'
-          import json,urllib.request
-          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json'}
-          def g(u):
-            try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40))
-            except Exception as e: return str(e)
-          for host in ['https://cl.tommy.com','https://www.calvinklein.cl']:
-            t=g(host+'/api/catalog_system/pub/category/tree/3')
-            def w(n,path,d=0):
-              p=path+str(n['id'])+'/'
-              r=g(host+'/api/catalog_system/pub/products/search?fq=C:'+p+'&_from=0&_to=0')
-              print('  '*d+p,n['name'],'(hay)' if isinstance(r,list) and r else '(vacío)')
-              for c in n.get('children',[]): w(c,p,d+1)
-            print('=====',host)
-            for n in (t if isinstance(t,list) else []): w(n,'/')
+          import os,io,base64,tarfile,tempfile,sys,importlib.util
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          k=os.environ['KEY'].strip(); b=open('robot/robot.bin','rb').read()
+          raw=AESGCM(base64.urlsafe_b64decode(k+'='*(-len(k)%4))).decrypt(b[:12],b[12:],None)
+          d=tempfile.mkdtemp(); tarfile.open(fileobj=io.BytesIO(raw)).extractall(d)
+          os.environ['QUIET']='1'; os.environ['ROOT']=os.getcwd()
+          sp=importlib.util.spec_from_file_location('s',d+'/scrape.py'); s=importlib.util.module_from_spec(sp); sp.loader.exec_module(s)
+          cfg=s.VTEX['TOM']; H=cfg['host']
+          for c in ['/14/55/26/','/14/77/','/14/17/','/14/31/','/14/30/']:
+            ps=[];f=0
+            while True:
+              dd=s.req('GET',f'{H}/api/catalog_system/pub/products/search?fq=C:{c}&_from={f}&_to={f+49}')
+              if not dd: break
+              ps+=dd
+              if len(dd)<50: break
+              f+=50
+            av=sum(1 for p in ps for it in p['items'] if it['sellers'][0]['commertialOffer']['AvailableQuantity']>0)
+            print(c,'productos',len(ps),'skus con stock',av)
+          out,st=s.vtex('TOM')
+          from collections import Counter
+          print('vtex TOM',st,Counter(p['cat'] for p in out))
           P
