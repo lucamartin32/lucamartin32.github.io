@@ -1,0 +1,23 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json,urllib.request
+          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json'}
+          def g(u):
+            try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40))
+            except Exception as e: return str(e)
+          for host in ['https://cl.tommy.com','https://www.calvinklein.cl']:
+            t=g(host+'/api/catalog_system/pub/category/tree/3')
+            def w(n,path,d=0):
+              p=path+str(n['id'])+'/'
+              r=g(host+'/api/catalog_system/pub/products/search?fq=C:'+p+'&_from=0&_to=0')
+              print('  '*d+p,n['name'],'(hay)' if isinstance(r,list) and r else '(vacío)')
+              for c in n.get('children',[]): w(c,p,d+1)
+            print('=====',host)
+            for n in (t if isinstance(t,list) else []): w(n,'/')
+          P
