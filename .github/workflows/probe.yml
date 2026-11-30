@@ -1,0 +1,34 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests cryptography
+      - env:
+          KEY: ${{ secrets.KEY }}
+        run: |
+          python3 - <<'P'
+          import os,io,base64,tarfile,tempfile,importlib.util
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          k=os.environ['KEY'].strip(); b=open('robot/robot.bin','rb').read()
+          raw=AESGCM(base64.urlsafe_b64decode(k+'='*(-len(k)%4))).decrypt(b[:12],b[12:],None)
+          d=tempfile.mkdtemp(); tarfile.open(fileobj=io.BytesIO(raw)).extractall(d)
+          os.environ['QUIET']='1'; os.environ['ROOT']=os.getcwd()
+          sp=importlib.util.spec_from_file_location('s',d+'/scrape.py'); s=importlib.util.module_from_spec(sp); sp.loader.exec_module(s)
+          H=s.VTEX['CK']['host']
+          pr=s.req('GET',H+'/api/catalog_system/pub/products/search/jockey-tecnica-utility-nailon-estampado-emblema-4d5086g030/p')
+          it=pr[0]['items'][0]; print('stock online',it['sellers'][0]['commertialOffer']['AvailableQuantity'])
+          names={}
+          for lng,lat in [(-70.6082,-33.4182),(-70.5459,-33.3917),(-70.7383,-33.5035),(-70.5982,-33.5175),(-70.6486,-33.4397),(-70.66,-33.37)]:
+              dd=s.req('GET',f'{H}/api/checkout/pub/pickup-points?geoCoordinates={lng};{lat}') or {}
+              for x in dd.get('items',[]):
+                  p=x['pickupPoint']; names[p['id'].split('_')[-1]]=(p['friendlyName'],p['address'].get('street'),p['address'].get('number'),p['address'].get('neighborhood'))
+          body=dict(items=[dict(id=it['itemId'],quantity=1,seller='1')],country='CHL',geoCoordinates=s.GEO)
+          r=s.req('POST',f'{H}/api/checkout/pub/orderForms/simulation?sc=1',json=body)
+          for li in r.get('logisticsInfo',[]):
+              for sl in li['slas']:
+                  if sl.get('deliveryChannel')=='pickup-in-point':
+                      pid=sl['id'].split('(')[-1].rstrip(')'); print('RETIRO',names.get(pid,sl.get('pickupStoreInfo',{}).get('friendlyName')),'| plazo',sl.get('shippingEstimate'))
+          P
