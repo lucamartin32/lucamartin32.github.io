@@ -6,23 +6,22 @@ jobs:
     steps:
       - run: |
           cat > p.py <<'PYEOF'
-          import json,urllib.request,re
+          import json,urllib.request,urllib.parse,re
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
-          def get(u,data=None,h=None):
+          def get(u,h=None):
               hh={'User-Agent':UA}; hh.update(h or {})
-              r=urllib.request.Request(u,data=data,headers=hh)
               try:
-                  with urllib.request.urlopen(r,timeout=40) as x: return x.status,x.read().decode('utf8','ignore')
+                  with urllib.request.urlopen(urllib.request.Request(u,headers=hh),timeout=40) as x: return x.status,x.read().decode('utf8','ignore')
               except Exception as e: return getattr(e,'code',0),str(e)[:200]
           H='https://www.lacoste.cl'
-          q='{products(search:"polo",pageSize:2){total_count items{__typename sku name url_key stock_status price_range{minimum_price{regular_price{value} final_price{value}}} categories{name url_path} media_gallery{url} ... on ConfigurableProduct{configurable_options{attribute_code label values{label}} variants{product{sku stock_status} attributes{code label}}}}}}'
-          s,b=get(H+'/graphql?query='+urllib.parse.quote(q),h={'Content-Type':'application/json','Store':'default'})
-          print('GQL',s,b[:2500])
-          s,b=get(H+'/graphql?query='+urllib.parse.quote('{categoryList(filters:{}){children{id name url_path product_count children{id name url_path product_count children{id name url_path product_count}}}}}'))
-          print('CATS',s,b[:3000])
           s,b=get(H+'/')
-          for m in sorted(set(re.findall(r'(?:retiro|pickup|tienda|store)[\w/-]{0,40}',b,re.I)))[:60]: print('HOME',m)
-          links=re.findall(r'href="(https://www\.lacoste\.cl/[^"]+\.html)"',b)
-          print('LINKS',links[:15])
+          for k in ['storeCode','store_code','"code"','storeId','websiteId','baseUrl','store_view']:
+              for m in re.findall(r'.{0,60}'+re.escape(k)+r'.{0,80}',b)[:3]: print('K',k,'|',m)
+          hrefs=sorted(set(re.findall(r'href="([^"#]+)"',b)))
+          print('HREFS',len(hrefs),[h for h in hrefs if 'lacoste.cl' in h or h.startswith('/')][:80])
+          s,b=get(H+'/graphql?query='+urllib.parse.quote('{storeConfig{store_code store_name base_url root_category_uid locale}}'))
+          print('SC',b[:600])
+          s,b=get(H+'/graphql?query='+urllib.parse.quote('{availableStores{store_code store_name is_default_store base_url}}'))
+          print('AS',b[:1500])
           PYEOF
           python3 p.py
