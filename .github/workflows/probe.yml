@@ -12,16 +12,20 @@ jobs:
               hh={'User-Agent':UA}; hh.update(h or {})
               try:
                   with urllib.request.urlopen(urllib.request.Request(u,headers=hh),timeout=40) as x: return x.status,x.read().decode('utf8','ignore')
-              except Exception as e: return getattr(e,'code',0),str(e)[:200]
+              except Exception as e: return getattr(e,'code',0),str(e)[:300]
           H='https://www.lacoste.cl'
-          s,b=get(H+'/')
-          for k in ['storeCode','store_code','"code"','storeId','websiteId','baseUrl','store_view']:
-              for m in re.findall(r'.{0,60}'+re.escape(k)+r'.{0,80}',b)[:3]: print('K',k,'|',m)
-          hrefs=sorted(set(re.findall(r'href="([^"#]+)"',b)))
-          print('HREFS',len(hrefs),[h for h in hrefs if 'lacoste.cl' in h or h.startswith('/')][:80])
-          s,b=get(H+'/graphql?query='+urllib.parse.quote('{storeConfig{store_code store_name base_url root_category_uid locale}}'))
-          print('SC',b[:600])
-          s,b=get(H+'/graphql?query='+urllib.parse.quote('{availableStores{store_code store_name is_default_store base_url}}'))
-          print('AS',b[:1500])
+          q='{products(filter:{category_uid:{}},search:"polo",pageSize:2){total_count items{__typename sku name url_key stock_status price_range{minimum_price{regular_price{value} final_price{value}}} categories{name url_path} small_image{url} media_gallery{url} ... on ConfigurableProduct{configurable_options{attribute_code label values{label}} variants{product{sku stock_status} attributes{code label}}}}}}'
+          q=q.replace('filter:{category_uid:{}},','')
+          for st in ['lacoste_store_view']:
+              s,b=get(H+'/graphql?query='+urllib.parse.quote(q),h={'Store':st})
+              print('GQL',st,s,b[:3000])
+          s,b=get(H+'/graphql?query='+urllib.parse.quote('{categoryList(filters:{url_path:{eq:"hombre/vestuario/polos"}}){uid id name product_count}}'),h={'Store':'lacoste_store_view'})
+          print('CAT',b[:500])
+          s,b=get(H+'/cardigan-hombre-fluid-tejido-acanalado-ah533823')
+          print('PDP',s,len(b))
+          for m in sorted(set(re.findall(r'.{0,80}(?:retir|pickup|Pickup|disponib|en tienda|sources?_|stock_by|storepickup|instore).{0,120}',b)))[:40]: print('P',m.strip()[:220])
+          s,b=get(H+'/tiendas')
+          print('TIENDAS',s, re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',b))[:100])
+          for m in re.findall(r'(?:Costanera|Parque Arauco|Alto Las Condes|Plaza|Mall)[^<]{0,80}',b)[:20]: print('T',m)
           PYEOF
           python3 p.py
