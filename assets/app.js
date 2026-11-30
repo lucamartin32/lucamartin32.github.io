@@ -66,7 +66,7 @@ function price(p, clp, may){
   const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
   const t = !may && (CFG.tramos || {})[K];   // zapatillas: más ganancia en las baratas, menos en las caras
   const gg = t ? (costo(clp) <= t.costo_hasta ? t.ganancia_barata : t.ganancia_cara) : g;
-  return fin(sena(clp) + gg);
+  return sena(clp) + gg;   // igual que Caja Luca (modo seña): seña + ganancia, sin otro redondeo
 }
 const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
 const sena = clp => Math.ceil(costo(clp) / 500) * 500;   // seña = CLP × cambio ÷ 0,965, redondeada arriba a $500 (igual que Caja Luca)
