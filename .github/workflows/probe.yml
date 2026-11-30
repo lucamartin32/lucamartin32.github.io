@@ -1,0 +1,11 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36"
+          for u in "https://www.lacoste.cl/" "https://www.lacoste.cl/api/catalog_system/pub/products/search?_from=0&_to=0" "https://www.lacoste.cl/api/checkout/pub/pickup-points?geoCoordinates=-70.6;-33.4" "https://www.lacoste.cl/api/checkout/pub/regions?country=CHL&postalCode=0"; do
+            echo "=== $u"; curl -s -L -A "$UA" -o o.txt -w "%{http_code} %{content_type}\n" "$u"; head -c 1200 o.txt | tr -d '\n'; echo; done
+          curl -s -L -A "$UA" https://www.lacoste.cl/ | grep -oiE "retiro en tienda|retira en tienda|click.?(and|&).?collect|vtex|shopify|salesforce|demandware" | sort | uniq -c
