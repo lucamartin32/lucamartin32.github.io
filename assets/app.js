@@ -58,7 +58,7 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => Math.ceil((costo(p.clp) + memRec(p)) / 500) * 500;   // socio: nunca menos de la ganancia; queda entre $10.000 y $10.499
+const memPrice = p => Math.ceil(total(p.clp, memRec(p)) / 500) * 500;   // socio: igual que Caja Luca (comisión sobre el total, redondeo arriba a $500)
 const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : MEM().recargo; };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
   if (p.fixed) return p.fixed;
@@ -66,9 +66,10 @@ function price(p, clp, may){
   const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
   const t = !may && (CFG.tramos || {})[K];   // zapatillas: más ganancia en las baratas, menos en las caras
   const gg = t ? (costo(clp) <= t.costo_hasta ? t.ganancia_barata : t.ganancia_cara) : g;
-  return fin(costo(clp) + gg);
+  return fin(total(clp, gg));
 }
 const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
+const total = (clp, g) => (clp * RATE + g) / (1 - (Number(CFG.financiera) || 0));   // como Caja Luca: (CLP × cambio + ganancia) ÷ 0,965 → la ganancia queda limpia
 const fin = v => { const r = CFG.redondeo_final || 1000; v = Math.floor(v / r) * r;     // primero tira los "pico" (menos de $1.000)
   if (!CFG.redondeo_5000) return v; const m = v % 5000; return m <= 2000 ? v - m : v - m + 5000; };   // y lleva a $5.000: 72.000→70.000, 73.000→75.000
 const MIN = () => CFG.mayorista_desde || 5;
