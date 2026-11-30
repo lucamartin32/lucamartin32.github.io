@@ -12,7 +12,7 @@ jobs:
               hh={'User-Agent':UA}; hh.update(h or {})
               with urllib.request.urlopen(urllib.request.Request(u,headers=hh),timeout=60) as x: return x.read().decode('utf8','ignore')
           def gql(q): return get('https://www.lacoste.cl/graphql?query='+urllib.parse.quote(q),{'Store':'lacoste_store_view'})
-          b=get('https://www.lacoste.cl/polera-de-corte-regular-de-algodon-dh552223-l132-05')
+          b=get('https://www.lacoste.cl/cardigan-hombre-fluid-tejido-acanalado-ah533823')
           i=b.find('"jsonConfig"'); 
           if i<0: i=b.find('jsonConfig')
           seg=b[i:i+200000]
@@ -31,6 +31,10 @@ jobs:
           # any stock / salable info
           for m in re.findall(r'.{0,60}(?:salable|qty|stock|inventory).{0,80}',b)[:20]: print('S',m)
           # GQL for the color group: search sku like
-          print('SKU',gql('{products(filter:{sku:{in:["DH552223_L132_05","DH552223_L132_04","DH552223_L132_03","DH552223_L132_06"]}}){items{sku stock_status name}}}')[:800])
+          
+          q='{products(filter:{url_key:{eq:"cardigan-hombre-fluid-tejido-acanalado-ah533823"}}){items{__typename sku name stock_status price_range{minimum_price{final_price{value} regular_price{value}}} ... on ConfigurableProduct{configurable_options{attribute_code values{label value_index}} variants{attributes{code label} product{sku stock_status}}}}}}'
+          print('CFG',gql(q)[:2500])
+          q='{products(filter:{category_uid:{eq:"NzgxNg=="}},pageSize:5){total_count items{__typename sku name url_key}}}'
+          print('TYPES',gql(q)[:1000])
           PYEOF
           python3 p.py
