@@ -6,35 +6,21 @@ jobs:
     steps:
       - run: |
           cat > p.py <<'PYEOF'
-          import json,urllib.request,urllib.parse,re
+          import json,urllib.request,urllib.parse,re,collections
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
-          def get(u,h=None):
-              hh={'User-Agent':UA}; hh.update(h or {})
-              with urllib.request.urlopen(urllib.request.Request(u,headers=hh),timeout=60) as x: return x.read().decode('utf8','ignore')
-          def gql(q): return get('https://www.lacoste.cl/graphql?query='+urllib.parse.quote(q),{'Store':'lacoste_store_view'})
-          b=get('https://www.lacoste.cl/cardigan-hombre-fluid-tejido-acanalado-ah533823')
-          i=b.find('"jsonConfig"'); 
-          if i<0: i=b.find('jsonConfig')
-          seg=b[i:i+200000]
-          m=re.search(r'"jsonConfig":\s*(\{)',seg)
-          # balance braces
-          s=seg.index('{',seg.index('jsonConfig')); d=0
-          for k,ch in enumerate(seg[s:]):
-              d+= ch=='{'; d-= ch=='}'
-              if d==0: js=seg[s:s+k+1]; break
-          J=json.loads(js)
-          print('KEYS',list(J.keys()))
-          for a in J['attributes'].values(): print('ATTR',a['code'],[(o['label'],len(o['products'])) for o in a['options']][:20])
-          print('INDEX sample',list(J.get('index',{}).items())[:5])
-          print('PRICES sample',list(J.get('optionPrices',{}).items())[:2])
-          print('extra keys',{k:str(v)[:200] for k,v in J.items() if k not in('attributes','index','optionPrices','images')})
-          # any stock / salable info
-          for m in re.findall(r'.{0,60}(?:salable|qty|stock|inventory).{0,80}',b)[:20]: print('S',m)
-          # GQL for the color group: search sku like
-          
-          q='{products(filter:{url_key:{eq:"cardigan-hombre-fluid-tejido-acanalado-ah533823"}}){items{__typename sku name stock_status price_range{minimum_price{final_price{value} regular_price{value}}} ... on ConfigurableProduct{configurable_options{attribute_code values{label value_index}} variants{attributes{code label} product{sku stock_status}}}}}}'
-          print('CFG',gql(q)[:2500])
-          q='{products(filter:{category_uid:{eq:"NzgxNg=="}},pageSize:5){total_count items{__typename sku name url_key}}}'
-          print('TYPES',gql(q)[:1000])
+          def gql(q):
+              with urllib.request.urlopen(urllib.request.Request('https://www.lacoste.cl/graphql?query='+urllib.parse.quote(q),headers={'User-Agent':UA,'Store':'lacoste_store_view'}),timeout=90) as x: return json.loads(x.read().decode())
+          for uid,nm in [('NTcwOQ==','sweaters'),('NzgxNg==','polos')]:
+              allit=[];p=1
+              while True:
+                  d=gql('{products(filter:{category_uid:{eq:"%s"}},pageSize:100,currentPage:%d){total_count page_info{total_pages} items{sku stock_status url_key name}}}'%(uid,p))['data']['products']
+                  allit+=d['items']
+                  if p>=d['page_info']['total_pages']: break
+                  p+=1
+              g=collections.defaultdict(list)
+              for it in allit: g[it['sku'].rsplit('_',1)[0]].append((it['sku'].rsplit('_',1)[1],it['stock_status']))
+              print(nm,'total',d['total_count'],'items',len(allit),'grupos',len(g))
+              for k,v in list(g.items())[:12]: print('  ',k,v)
+              print('  AH533823:',[v for k,v in g.items() if k.startswith('AH533823')])
           PYEOF
           python3 p.py
