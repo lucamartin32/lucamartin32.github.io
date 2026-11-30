@@ -1,0 +1,58 @@
+name: fotos
+on: workflow_dispatch
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests cryptography
+      - env:
+          KEY: ${{ secrets.KEY }}
+        run: |
+          python3 - <<'P'
+          import os,json,base64,re,requests,concurrent.futures as cf
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          k=os.environ['KEY'].strip(); A=AESGCM(base64.urlsafe_b64decode(k+'='*(-len(k)%4)))
+          def dec(t):
+              t=t.split('/')[-1]; b=base64.urlsafe_b64decode(t+'='*(-len(t)%4)); return A.decrypt(b[:12],b[12:],None).decode()
+          d=json.load(open('data/catalogo.json'))
+          prods=[p for p in d['productos'] if p['store'] in 'bc' and p['cat']=='RE']
+          gal={}
+          def big(u): return re.sub(r'(/arquivos/ids/\d+)-\d+-(?:\d+|auto)', r'\1', u)
+          jobs=[]
+          for p in prods:
+              g=gal.setdefault(p['code'][-1].lower(), json.load(open('data/gal/'+p['code'][-1].lower()+'.json')) if os.path.exists('data/gal/'+p['code'][-1].lower()+'.json') else {})
+              urls=[]
+              for t in [p['img']]+(g.get(p['code']) or []):
+                  try:
+                      u=big(dec(t))
+                      if u not in urls: urls.append(u)
+                  except Exception: pass
+              brand='Tommy Hilfiger' if p['store']=='b' else 'Calvin Klein'
+              name=re.sub(r'[\\/:*?"<>|]','',f"{p['name']} - {p.get('color','')} ({p['code']})").strip()
+              for i,u in enumerate(urls[:6],1): jobs.append((u,f"out/{brand}/{name}/{i}.jpg"))
+          def get(j):
+              u,f=j; os.makedirs(os.path.dirname(f),exist_ok=True)
+              for _ in range(3):
+                  try:
+                      r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+                      if r.ok and len(r.content)>5000: open(f,'wb').write(r.content); return len(r.content)
+                  except Exception: pass
+              return 0
+          with cf.ThreadPoolExecutor(12) as ex: sizes=list(ex.map(get,jobs))
+          print('productos',len(prods),'fotos',len(jobs),'ok',sum(1 for s in sizes if s),'MB',round(sum(sizes)/1e6))
+          P
+          cd out && zip -qr "../Remeras Tommy Hilfiger.zip" "Tommy Hilfiger" && zip -qr "../Remeras Calvin Klein.zip" "Calvin Klein" && cd .. && ls -la *.zip
+          python3 -c "from PIL import Image" 2>/dev/null; file "$(find out -name 1.jpg | head -1)"; python3 - <<'P'
+          import glob,struct
+          f=sorted(glob.glob('out/*/*/1.jpg'))[0]
+          try:
+              from PIL import Image; print('dim',Image.open(f).size)
+          except Exception as e: print('noPIL',e)
+          P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remeras
+          path: "*.zip"
+          retention-days: 1
+          compression-level: 0
