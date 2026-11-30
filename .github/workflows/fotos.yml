@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests cryptography
+      - run: pip install -q requests cryptography pillow
       - env:
           KEY: ${{ secrets.KEY }}
         run: |
@@ -43,12 +43,11 @@ jobs:
           print('productos',len(prods),'fotos',len(jobs),'ok',sum(1 for s in sizes if s),'MB',round(sum(sizes)/1e6))
           P
           cd out && zip -qr "../Remeras Tommy Hilfiger.zip" "Tommy Hilfiger" && zip -qr "../Remeras Calvin Klein.zip" "Calvin Klein" && cd .. && ls -la *.zip
-          python3 -c "from PIL import Image" 2>/dev/null; file "$(find out -name 1.jpg | head -1)"; python3 - <<'P'
-          import glob,struct
-          f=sorted(glob.glob('out/*/*/1.jpg'))[0]
-          try:
-              from PIL import Image; print('dim',Image.open(f).size)
-          except Exception as e: print('noPIL',e)
+          python3 - <<'P'
+          import glob
+          from PIL import Image
+          fs=sorted(glob.glob('out/*/*/*.jpg')); ds=[Image.open(f).size for f in fs]
+          print('dims min',min(ds),'max',max(ds),'ej',ds[:5])
           P
       - uses: actions/upload-artifact@v4
         with:
