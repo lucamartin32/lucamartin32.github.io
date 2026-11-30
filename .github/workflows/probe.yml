@@ -10,29 +10,13 @@ jobs:
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
           def get(u):
               with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':UA}),timeout=90) as x: return x.read().decode('utf8','ignore')
-          def blocks(b,key='"jsonConfig":'):
-              out=[];i=0
-              while True:
-                  i=b.find(key,i)
-                  if i<0: return out
-                  s=b.index('{',i);d=0
-                  for k,ch in enumerate(b[s:]):
-                      d+=ch=='{';d-=ch=='}'
-                      if d==0: break
-                  try: out.append(json.loads(b[s:s+k+1]))
-                  except Exception as e: pass
-                  i=s+k
-          for u in ['https://www.lacoste.cl/hombre/vestuario/polos?product_list_limit=96','https://www.lacoste.cl/hombre/vestuario/polos?product_list_limit=96&p=2']:
-              b=get(u); J=blocks(b)
-              print(u,len(b),'jsonConfig',len(J))
-              links=re.findall(r'class="product-item-link"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*class="product-item-link"',b)
-              print(' links',len(links),links[:3])
-              print(' toolbar', re.findall(r'toolbar-number">(\d+)<',b)[:5])
-              if J:
-                  j=J[0]; print(' keys',list(j.keys()))
-                  for a in j['attributes'].values(): print('  ',a['code'],[(o['label'],o['products']) for o in a['options']])
-                  print('  index',list(j.get('index',{}).items())[:3]); print('  prices',str(j.get('optionPrices'))[:300]); print('  images',str(j.get('images'))[:400]); print('  pid',j.get('productId'))
-          # tile structure near first product
-          i=b.find('product-item-info'); print(re.sub(r'\s+',' ',b[i:i+3000])[:2500])
+          b=get('https://www.lacoste.cl/')
+          print([h for h in sorted(set(re.findall(r'href="(https://www\.lacoste\.cl/mujer/[^"]+)"',b)))])
+          for u in ['https://www.lacoste.cl/hombre/vestuario/poleras-tee','https://www.lacoste.cl/hombre/calzado/zapatillas-urbanas','https://www.lacoste.cl/hombre/vestuario/buzos-y-conjuntos']:
+              b=get(u); n=re.findall(r'toolbar-number">(\d+)<',b)[:3]
+              names=re.findall(r'class="product-item-link"[^>]*>\s*([^<]+)<',b)[:8]
+              i=b.find('"lc_size"'); 
+              print(u,n,[x.strip() for x in names], re.findall(r'"label":"([^"]+)","products"',b[i:i+3000])[:15] if i>0 else 'no lc_size')
+              print('  attrs', sorted(set(re.findall(r'"code":"(lc_[a-z_]+)"',b))))
           PYEOF
           python3 p.py
