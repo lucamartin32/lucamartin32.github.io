@@ -4,19 +4,21 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          cat > p.py <<'PYEOF'
-          import json,urllib.request,re
-          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
-          def get(u):
-              with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':UA}),timeout=90) as x: return x.read().decode('utf8','ignore')
-          b=get('https://www.lacoste.cl/')
-          print([h for h in sorted(set(re.findall(r'href="(https://www\.lacoste\.cl/mujer/[^"]+)"',b)))])
-          for u in ['https://www.lacoste.cl/hombre/vestuario/poleras-tee','https://www.lacoste.cl/hombre/calzado/zapatillas-urbanas','https://www.lacoste.cl/hombre/vestuario/buzos-y-conjuntos']:
-              b=get(u); n=re.findall(r'toolbar-number">(\d+)<',b)[:3]
-              names=re.findall(r'class="product-item-link"[^>]*>\s*([^<]+)<',b)[:8]
-              i=b.find('"lc_size"'); 
-              print(u,n,[x.strip() for x in names], re.findall(r'"label":"([^"]+)","products"',b[i:i+3000])[:15] if i>0 else 'no lc_size')
-              print('  attrs', sorted(set(re.findall(r'"code":"(lc_[a-z_]+)"',b))))
-          PYEOF
-          python3 p.py
+      - uses: actions/checkout@v4
+      - run: pip install -q requests cryptography
+      - env:
+          KEY: ${{ secrets.KEY }}
+        run: |
+          python3 - <<'P'
+          import os,io,base64,tarfile,tempfile,importlib.util,collections,time
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          k=os.environ['KEY'].strip(); b=open('robot/test.bin','rb').read()
+          raw=AESGCM(base64.urlsafe_b64decode(k+'='*(-len(k)%4))).decrypt(b[:12],b[12:],None)
+          d=tempfile.mkdtemp(); tarfile.open(fileobj=io.BytesIO(raw)).extractall(d)
+          os.environ['QUIET']='1'; os.environ['ROOT']=os.getcwd()
+          sp=importlib.util.spec_from_file_location('s',d+'/scrape.py'); s=importlib.util.module_from_spec(sp); sp.loader.exec_module(s)
+          t=time.time(); out,st=s.lacoste(); print('seg',round(time.time()-t),st)
+          print(collections.Counter((p['cat'],p['secs'][0]) for p in out))
+          for p in out[:6]+out[-4:]: print(p['cat'],p['secs'],p['name'],'|',p['color'],p['clp'],p['reg'],[x['t'] for x in p['sizes']],p['img'][-30:],len(p['imgs']))
+          print(s.LOG[-3:])
+          P
