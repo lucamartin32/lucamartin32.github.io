@@ -1,0 +1,23 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > p.py <<'PYEOF'
+          import json,urllib.request,urllib.parse
+          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json'}
+          def g(u):
+              try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40))
+              except Exception as e: return str(e)
+          for host in ['https://ar.tommy.com','https://www.calvinklein.com.ar']:
+              for q in ['malla','traje de baño','short de baño']:
+                  r=g(host+'/api/catalog_system/pub/products/search?ft='+urllib.parse.quote(q)+'&_from=0&_to=49')
+                  if not isinstance(r,list): print(host,q,'ERR',r[:100]); continue
+                  print('==',host,q,len(r))
+                  for p in r:
+                      o=p['items'][0]['sellers'][0]['commertialOffer']
+                      print('  ',p['productName'][:60],'|',o['Price'],'| lista',o['ListPrice'],'| stock',sum(i['sellers'][0]['commertialOffer']['AvailableQuantity'] for i in p['items']))
+          PYEOF
+          python3 p.py
