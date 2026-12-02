@@ -1,0 +1,25 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > p.py <<'PYEOF'
+          import urllib.request,re
+          H={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36'}
+          def g(u):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40) as x: return x.read().decode('utf8','ignore')
+              except Exception as e: return ''
+          b=g('https://www.guess.cl/')
+          txt=lambda h: re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',re.sub(r'<script.*?</script>|<style.*?</style>','',h,flags=re.S)))
+          t=txt(b)
+          for m in re.findall(r'.{0,120}(?:retir|despacho|Despacho|Retir|click|pickup).{0,160}',t)[:10]: print('HOME:',m)
+          links=sorted(set(re.findall(r'href="(https://www\.guess\.cl/[^"]*(?:ayuda|faq|pregunt|despacho|envio|retiro|politica|terminos)[^"]*)"',b,re.I)))
+          print('LINKS',links[:15])
+          for u in links[:6]:
+              t2=txt(g(u))
+              for m in re.findall(r'.{0,200}(?:[Rr]etir).{0,300}',t2)[:4]: print('PAGE',u.split('/')[-1],':',m)
+          PYEOF
+          python3 p.py
