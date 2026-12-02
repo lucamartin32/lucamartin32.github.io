@@ -58,7 +58,8 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => sena(p.clp) + memRec(p);   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
+const memPrice = p => up5(p, sena(p.clp) + memRec(p));   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
+const up5 = (p, v) => { const r = (CFG.redondeo_arriba_cat || {})[p.cat]; return r ? Math.ceil(v / r) * r : v; };   // mallas: redondeo para arriba a $5.000
 const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : ((MEM().por_cat || {})[p.cat] ?? MEM().recargo); };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
   if (p.fixed) return p.fixed;
@@ -66,7 +67,7 @@ function price(p, clp, may){
   const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
   const t = !may && (CFG.tramos || {})[K];   // zapatillas: más ganancia en las baratas, menos en las caras
   const gg = t ? (costo(clp) <= t.costo_hasta ? t.ganancia_barata : t.ganancia_cara) : g;
-  return sena(clp) + gg;   // igual que Caja Luca (modo seña): seña + ganancia, sin otro redondeo
+  return up5(p, sena(clp) + gg);   // igual que Caja Luca (modo seña): seña + ganancia, sin otro redondeo
 }
 const costo = clp => clp / (1 - (Number(CFG.financiera) || 0)) * RATE;          // costo real: CLP ÷ 0,965 (financiera 3,5%) × cambio
 const sena = clp => Math.ceil(costo(clp) / 500) * 500;   // seña = CLP × cambio ÷ 0,965, redondeada arriba a $500 (igual que Caja Luca)
