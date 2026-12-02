@@ -84,5 +84,10 @@
  "tramos": {},
  "redondeo_arriba_cat": {
   "MA": 5000
+ },
+ "ajuste_precio": {
+  "MA": {
+   "110000": 115000
+  }
  }
 }
