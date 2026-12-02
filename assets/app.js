@@ -58,7 +58,7 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => up5(p, sena(p.clp) + memRec(p));   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
+const memPrice = p => { const v = up5(p, sena(p.clp) + memRec(p)); return ((CFG.ajuste_socio || {})[p.cat] || {})[v] || v; };   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
 const up5 = (p, v) => { const r = (CFG.redondeo_arriba_cat || {})[p.cat]; if (!r) return v; const u = Math.ceil(v / r) * r; return u - v <= 3000 ? u : v; };   // mallas: sube a $5.000 solo si son $3.000 o menos
 const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : ((MEM().por_cat || {})[p.cat] ?? MEM().recargo); };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
