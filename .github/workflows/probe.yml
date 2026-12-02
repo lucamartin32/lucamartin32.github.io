@@ -1,0 +1,25 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > p.py <<'PYEOF'
+          import json,urllib.request
+          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json'}
+          def g(u):
+              try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40))
+              except Exception as e: return []
+          host='https://cl.tommy.com'
+          t=g(host+'/api/catalog_system/pub/category/tree/3')
+          def w(n,path,d=0):
+              p=path+str(n['id'])+'/'
+              r=g(host+'/api/catalog_system/pub/products/search?fq=C:'+p+'&_from=0&_to=49')
+              nm=n['name']
+              print('  '*d+p,nm,len(r) if isinstance(r,list) else 0)
+              for c in n.get('children',[]): w(c,p,d+1)
+          for n in t:
+              if n['name'].lower().startswith(('hombre','men','zapat','calz','acces')) or True: w(n,'/')
+          PYEOF
+          python3 p.py
