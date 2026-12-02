@@ -1,0 +1,27 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > p.py <<'PYEOF'
+          import json,urllib.request
+          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json'}
+          def g(u):
+              try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=40))
+              except Exception as e: return []
+          host='https://www.calvinklein.cl'
+          t=g(host+'/api/catalog_system/pub/category/tree/3')
+          def w(n,path,d=0):
+              p=path+str(n['id'])+'/'
+              nm=n['name'].lower()
+              if any(k in nm for k in ['sandal','chala','ojota','calzado','zapat','slide']):
+                  r=g(host+'/api/catalog_system/pub/products/search?fq=C:'+p+'&_from=0&_to=49')
+                  print(p,n['name'],len(r) if isinstance(r,list) else 0,[x['productName'][:30] for x in r[:3]] if isinstance(r,list) else '')
+              for c in n.get('children',[]): w(c,p,d+1)
+          for n in t: w(n,'/')
+          r=g(host+'/api/catalog_system/pub/products/search?ft=sandalias&_from=0&_to=49')
+          print('BUSQ',len(r),set(x.get('categories',[''])[0] for x in r))
+          PYEOF
+          python3 p.py
