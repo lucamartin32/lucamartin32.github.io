@@ -81,5 +81,8 @@
  "financiera": 0.035,
  "redondeo_final": 1000,
  "redondeo_5000": true,
- "tramos": {}
+ "tramos": {},
+ "redondeo_arriba_cat": {
+  "MA": 5000
+ }
 }
