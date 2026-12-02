@@ -47,8 +47,8 @@
    "BE": 5000,
    "BEP": 10000,
    "CM": 15000,
-   "MA": 10000,
-   "OJ": 10000
+   "MA": 30000,
+   "OJ": null
   }
  },
  "mayorista_desde": 5,
@@ -70,9 +70,13 @@
    "SH",
    "CA",
    "RE",
-   "GO"
+   "GO",
+   "MA"
   ],
-  "especiales": []
+  "especiales": [],
+  "por_cat": {
+   "MA": 30000
+  }
  },
  "financiera": 0.035,
  "redondeo_final": 1000,

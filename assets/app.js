@@ -59,7 +59,7 @@ const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
 const memPrice = p => sena(p.clp) + memRec(p);   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
-const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : MEM().recargo; };   // precio socio: costo + ganancia fija
+const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : ((MEM().por_cat || {})[p.cat] ?? MEM().recargo); };   // precio socio: costo + ganancia fija
 function price(p, clp, may){
   if (p.fixed) return p.fixed;
   const K = p.pack && CFG.recargos.unidad[p.cat + 'P'] != null ? p.cat + 'P' : p.cat;   // packs de ropa interior llevan otro recargo
