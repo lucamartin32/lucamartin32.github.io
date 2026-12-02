@@ -1,0 +1,23 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > p.py <<'PYEOF'
+          import json,urllib.request
+          H={'User-Agent':'Mozilla/5.0 Chrome/130','Accept':'application/json','Content-Type':'application/json'}
+          host='https://www.calvinklein.cl'
+          r=json.load(urllib.request.urlopen(urllib.request.Request(host+'/api/catalog_system/pub/products/search?fq=C:/29/31/&_from=0&_to=49',headers=H),timeout=40))
+          skus=[(p['productName'],it['itemId']) for p in r for it in p['items'] if it['sellers'][0]['commertialOffer']['AvailableQuantity']>0]
+          print('productos',len(r),'skus con stock online',len(skus))
+          b=json.dumps(dict(items=[dict(id=s,quantity=1,seller='1') for _,s in skus[:40]],country='CHL',geoCoordinates=[-70.6082,-33.4182])).encode()
+          d=json.load(urllib.request.urlopen(urllib.request.Request(host+'/api/checkout/pub/orderForms/simulation?sc=1',data=b,headers=H),timeout=60))
+          from collections import Counter
+          c=Counter()
+          for li in d.get('logisticsInfo',[]):
+              for s in li['slas']: c[(s.get('deliveryChannel'),s.get('shippingEstimate'))]+=1
+          print(c)
+          PYEOF
+          python3 p.py
