@@ -464,3 +464,5 @@ footer .guide-link:hover{color:#fff}
 .club p b{color:#fff}
 .club ul{margin:0 0 18px;padding-left:20px;color:#d9dde3;display:flex;flex-direction:column;gap:4px}
 @media (min-width:900px){.club-in{padding:36px 40px}}
+/* catálogo: mientras se arma, la selección queda bloqueada */
+#catdl.busy .opt,#catdl.busy .rng,#catdl.busy .fx{opacity:.45;pointer-events:none}

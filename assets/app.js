@@ -214,6 +214,7 @@ function openGuide(cat){
     d.querySelector('.fx').onclick = () => d.close();
     d.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = b.dataset.g; draw(); });
   };
+  d.oncancel = e => { if (busy) e.preventDefault(); };
   draw(); if (!d.open) d.showModal();
 }
 
@@ -335,25 +336,34 @@ function openCatalog(){
       ${logoControls('cg')}
       <p class="gn" id="cg-n">${L.length ? `${Math.min(L.length, MAX)} prendas${L.length > MAX ? ` (de ${L.length}; elegí una categoría o marca para ver el resto)` : ''}.` : 'No hay prendas con esa selección.'}</p></div>
       <div class="df pad"><button type="button" class="go" id="cg-go" ${L.length ? '' : 'disabled'}>Descargar catálogo</button></div></div>`;
-    d.querySelector('.fx').onclick = () => d.close();
-    d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { cfg[b.dataset.k] = b.dataset.v; if (b.dataset.k !== 'brand' && b.dataset.k !== 'mode' && b.dataset.k !== 'fmt') cfg.brand = 'all'; save(); const sc = d.querySelector('.db').scrollTop; draw(); d.querySelector('.db').scrollTop = sc; });
+    d.querySelector('.fx').onclick = () => { if (!busy) d.close(); };
+    d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (busy) return; cfg[b.dataset.k] = b.dataset.v; if (b.dataset.k !== 'brand' && b.dataset.k !== 'mode' && b.dataset.k !== 'fmt') cfg.brand = 'all'; save(); const sc = d.querySelector('.db').scrollTop; draw(); d.querySelector('.db').scrollTop = sc; });
     const mg = d.querySelector('#mg'); if (mg) mg.oninput = e => { cfg.margin = +e.target.value; d.querySelector('#mg-v').textContent = cfg.margin + '%'; save(); };
     bindLogo(d, 'cg', cfg, () => {});
     d.querySelector('#cg-go').onclick = () => build(list().slice(0, MAX));
   };
+  let busy = false;                                       // mientras se arma un catálogo no se puede cambiar la selección
+  const status = t => { const b = d.querySelector('#cg-go'); if (b){ b.textContent = t; b.disabled = busy; } };
   const build = async items => {
-    const btn = d.querySelector('#cg-go'), n = d.querySelector('#cg-n'); btn.disabled = true;
+    if (busy) return;
+    const S = {...cfg};                                    // foto de la selección: lo que se arma y el nombre del archivo salen de acá
+    const tag = [S.sec === 'H' ? 'hombre' : S.sec === 'M' ? 'mujer' : '', S.cat !== 'all' ? CAT[S.cat].toLowerCase() : '', S.brand !== 'all' ? S.brand.toLowerCase() : ''].filter(Boolean).join('-') || 'todo';
+    busy = true; d.classList.add('busy'); status('Preparando…');
     try {
-      await lib(cfg.fmt === 'pdf' ? 'pdf' : 'zip'); const logo = await getLogo(); const out = [];
-      for (let i = 0; i < items.length; i++){
-        const p = items[i]; btn.textContent = `Armando ${i + 1} de ${items.length}…`;
-        let im = null; try { im = await loadImg(p.simg || p.img); } catch(e){}
-        const c = await drawPhoto(p, {img: im, price: pr(p), sizes: p.sizes.map(s => s.t), name: `${p.brand} ${p.name}`, code: true, logo, ...cfg}, cfg.fmt === 'pdf' ? 720 : 1080, cfg.fmt === 'pdf' ? 1000 : 1500);
-        out.push({p, c});
-      }
-      btn.textContent = 'Preparando archivo…';
-      const tag = [cfg.sec === 'H' ? 'hombre' : cfg.sec === 'M' ? 'mujer' : '', cfg.cat !== 'all' ? CAT[cfg.cat].toLowerCase() : '', cfg.brand !== 'all' ? cfg.brand.toLowerCase() : ''].filter(Boolean).join('-') || 'todo';
-      if (cfg.fmt === 'pdf'){
+      await lib(S.fmt === 'pdf' ? 'pdf' : 'zip'); const logo = await getLogo();
+      const out = new Array(items.length); let done = 0, next = 0;
+      const W = S.fmt === 'pdf' ? 720 : 1080, H = S.fmt === 'pdf' ? 1000 : 1500;
+      const worker = async () => {                          // 6 fotos a la vez: mucho más rápido que de a una
+        while (next < items.length){
+          const i = next++, p = items[i];
+          let im = null; try { im = await loadImg(p.simg || p.img); } catch(e){}
+          out[i] = {p, c: await drawPhoto(p, {img: im, price: pr(p), sizes: p.sizes.map(s => s.t), name: `${p.brand} ${p.name}`, code: true, logo, ...S}, W, H)};
+          status(`Armando ${++done} de ${items.length}…`);
+        }
+      };
+      await Promise.all(Array.from({length: Math.min(6, items.length)}, worker));
+      status('Preparando archivo…');
+      if (S.fmt === 'pdf'){
         const {jsPDF} = window.jspdf, doc = new jsPDF({unit: 'mm', format: 'a4'}), cw = 90, ch = cw * 1000 / 720, gx = 10, gy = 8;
         out.forEach(({c}, i) => { const k = i % 4; if (i && !k) doc.addPage(); doc.addImage(c.toDataURL('image/jpeg', .82), 'JPEG', 10 + (k % 2) * (cw + gx), 10 + Math.floor(k / 2) * (ch + gy), cw, ch, undefined, 'FAST'); });
         await shareOrDownload([new File([doc.output('blob')], `catalogo-${tag}.pdf`, {type: 'application/pdf'})]);
@@ -361,10 +371,11 @@ function openCatalog(){
         const z = new JSZip(); for (const {p, c} of out) z.file(`${p.code}.jpg`, await toBlob(c, .88));
         await shareOrDownload([new File([await z.generateAsync({type: 'blob'})], `catalogo-${tag}.zip`, {type: 'application/zip'})]);
       }
-      btn.textContent = 'Listo. Descargar de nuevo';
-    } catch(e){ btn.textContent = 'No se pudo armar. Probá de nuevo'; }
-    btn.disabled = false;
+      busy = false; status('Listo. Descargar de nuevo');
+    } catch(e){ busy = false; status('No se pudo armar. Probá de nuevo'); }
+    busy = false; d.classList.remove('busy');
   };
+  d.oncancel = e => { if (busy) e.preventDefault(); };
   draw(); if (!d.open) d.showModal();
 }
 
