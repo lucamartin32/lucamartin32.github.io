@@ -58,10 +58,12 @@ function tags(t, cat){
 const hasMay = p => CFG.recargos.mayorista[p.cat] != null;
 const MEM = () => CFG.membresia || null;
 const hasMem = p => !!MEM() && !p.fixed && MEM().categorias.includes(p.cat);
-const memPrice = p => { const v = up5(p, sena(p.clp) + memRec(p)); return ((CFG.ajuste_socio || {})[p.cat] || {})[v] || v; };   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
+const memPrice = p => { const v = up5(p, sena(p.clp) + memRec(p)); return (((CFG.ajuste_socio || {})[p.cat] || {})[v] || v) + EXTRA(); };   // socio: igual que Caja Luca "comisión solo en la seña": seña + ganancia
 const up5 = (p, v) => { const r = (CFG.redondeo_arriba_cat || {})[p.cat]; if (!r) return v; const u = Math.ceil(v / r) * r; return u - v <= 3000 ? u : v; };   // mallas: sube a $5.000 solo si son $3.000 o menos
 const memRec = p => { const e = (MEM().especiales || []).find(x => new RegExp(x.regex, 'i').test(p.brand + ' ' + p.name)); return e ? e.recargo : ((MEM().por_cat || {})[p.cat] ?? MEM().recargo); };   // precio socio: costo + ganancia fija
-function price(p, clp, may){
+const EXTRA = () => Number(CFG.extra_todo) || 0;   // suma fija a todos los precios (pedido: +$2.000 a todo)
+function price(p, clp, may){ return price0(p, clp, may) + EXTRA(); }
+function price0(p, clp, may){
   if (p.fixed) return p.fixed;
   const K = p.pack && CFG.recargos.unidad[p.cat + 'P'] != null ? p.cat + 'P' : p.cat;   // packs de ropa interior llevan otro recargo
   const g = (may && hasMay(p)) ? (CFG.recargos.mayorista[K] ?? CFG.recargos.mayorista[p.cat]) : CFG.recargos.unidad[K];
